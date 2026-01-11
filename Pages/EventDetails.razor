@@ -1,0 +1,72 @@
+@page "/event-details/{id:int}"
+@using EventEase.Models
+@using EventEase.Services
+
+<PageTitle>Event Details</PageTitle>
+
+@if (EventItem != null)
+{
+    <h1>@EventItem.Name</h1>
+    <p><strong>Date:</strong> @EventItem.Date.ToString("MMMM dd, yyyy")</p>
+    <p><strong>Location:</strong> @EventItem.Location</p>
+    <p><strong>Description:</strong> @EventItem.Description</p>
+
+    @if (EventItem.Attendees.Any())
+    {
+        <h3>Attendees (@EventItem.Attendees.Count)</h3>
+        <ul>
+            @foreach (var attendee in EventItem.Attendees)
+            {
+                <li>@attendee</li>
+            }
+        </ul>
+    }
+    else
+    {
+        <p>No attendees yet.</p>
+    }
+
+    <button class="btn btn-primary" @onclick="NavigateToRegistration">Register for Event</button>
+    <br /><br />
+    <NavLink class="nav-link" href="events" Match="NavLinkMatch.All">
+        <span class="bi bi-arrow-left" aria-hidden="true"></span> Back to Events
+    </NavLink>
+}
+else
+{
+    <p>Event not found.</p>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Event? EventItem { get; set; }
+
+    [Inject]
+    public required NavigationManager Navigation { get; set; }
+
+    [Inject]
+    public required EventService EventService { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        try
+        {
+            EventItem = EventService.GetEventById(Id);
+            if (EventItem == null)
+            {
+                Navigation.NavigateTo("/not-found");
+            }
+        }
+        catch
+        {
+            Navigation.NavigateTo("/not-found");
+        }
+    }
+
+    private void NavigateToRegistration()
+    {
+        Navigation.NavigateTo($"/registration/{Id}");
+    }
+}

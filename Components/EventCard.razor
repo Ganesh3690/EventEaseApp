@@ -1,0 +1,48 @@
+@using EventEase.Models
+
+@if (EventItem != null)
+{
+    <div class="event-card" @onclick="NavigateToDetails" role="button" tabindex="0" aria-label="View details for @EventItem.Name">
+        <h3>@EventItem.Name</h3>
+        <p><strong>Date:</strong> @EventItem.Date.ToString("MMMM dd, yyyy")</p>
+        <p><strong>Location:</strong> @EventItem.Location</p>
+        <p>@EventItem.Description</p>
+    </div>
+}
+else
+{
+    <div class="event-card">
+        <p>Invalid event data.</p>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public Event? EventItem { get; set; }
+
+    [Inject]
+    public required NavigationManager Navigation { get; set; }
+
+    private void NavigateToDetails()
+    {
+        if (EventItem != null)
+        {
+            Navigation.NavigateTo($"/event-details/{EventItem.Id}");
+        }
+    }
+}
+
+<style>
+    .event-card {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 16px;
+        margin: 8px;
+        cursor: pointer;
+        transition: box-shadow 0.3s;
+    }
+
+    .event-card:hover {
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+</style>

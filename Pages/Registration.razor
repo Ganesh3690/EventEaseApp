@@ -1,0 +1,126 @@
+@page "/registration/{eventId:int}"
+@using EventEase.Models
+@using EventEase.Services
+
+<PageTitle>Event Registration</PageTitle>
+
+<h1>Register for Event</h1>
+
+@if (EventItem != null)
+{
+    <p>You are registering for: <strong>@EventItem.Name</strong></p>
+    <p>Date: @EventItem.Date.ToString("MMMM dd, yyyy")</p>
+    <p>Location: @EventItem.Location</p>
+
+    @if (IsAlreadyRegistered)
+    {
+        <div class="alert alert-info">
+            You are already registered for this event.
+        </div>
+    }
+    else
+    {
+        <EditForm Model="RegistrationModel" OnValidSubmit="SubmitRegistration">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            @if (IsSubmitted)
+            {
+                <div class="alert alert-success">
+                    Registration submitted successfully!
+                </div>
+            }
+
+            <div class="form-group">
+                <label for="name">Full Name:</label>
+                <InputText id="name" @bind-Value="RegistrationModel.Name" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <InputText id="email" @bind-Value="RegistrationModel.Email" class="form-control" />
+            </div>
+            <br />
+            <button type="submit" class="btn btn-success">Submit Registration</button>
+        </EditForm>
+    }
+}
+
+    
+else
+{
+    <p>Event not found.</p>
+}
+
+<br />
+<NavLink class="nav-link" href="events" Match="NavLinkMatch.All">
+    <span class="bi bi-house-door" aria-hidden="true"></span> Back to Events
+</NavLink>
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private Event? EventItem { get; set; }
+    private RegistrationModel RegistrationModel { get; set; } = new();
+    private bool IsAlreadyRegistered { get; set; } = false;
+
+    [Inject]
+    public required NavigationManager Navigation { get; set; }
+
+    [Inject]
+    public required EventService EventService { get; set; }
+
+    [Inject]
+    public required UserSessionService UserSessionService { get; set; }
+
+    protected override async void OnParametersSet()
+    {
+        try
+        {
+            EventItem = EventService.GetEventById(EventId);
+            if (EventItem == null)
+            {
+                Navigation.NavigateTo("/not-found");
+                return;
+            }
+            IsAlreadyRegistered = await UserSessionService.IsRegisteredForEventAsync(EventId);
+        }
+        catch
+        {
+            Navigation.NavigateTo("/not-found");
+        }
+    }
+
+    private bool IsSubmitted { get; set; } = false;
+
+    private async Task SubmitRegistration()
+    {
+        // Create or update user session
+        var user = await UserSessionService.GetCurrentUserAsync();
+        if (user == null)
+        {
+            user = new User
+            {
+                Name = RegistrationModel.Name,
+                Email = RegistrationModel.Email
+            };
+        }
+        else
+        {
+            user.Name = RegistrationModel.Name;
+            user.Email = RegistrationModel.Email;
+        }
+
+        await UserSessionService.SetCurrentUserAsync(user);
+        await UserSessionService.RegisterForEventAsync(EventId);
+
+        // Add to event attendees
+        var attendeeInfo = $"{user.Name} ({user.Email})";
+        if (!EventItem!.Attendees.Contains(attendeeInfo))
+        {
+            EventItem.Attendees.Add(attendeeInfo);
+        }
+
+        IsSubmitted = true;
+    }
+}
